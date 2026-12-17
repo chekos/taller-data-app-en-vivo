@@ -1,19 +1,57 @@
 # Tipo de cambio peso-dólar, en vivo
 
-App de datos construida en vivo en un taller de G-Maestro: el tipo de cambio FIX del Banco de México (pesos por dólar) desde 1991, servido desde Cloudflare y protegido con Cloudflare Access.
+App de datos construida en vivo en un taller de [heymaestro.app](https://heymaestro.app): el tipo de cambio FIX del Banco de México, cuántos pesos mexicanos (MXN) cuesta un dólar estadounidense (USD), desde 1991. Corre en Cloudflare y solo entran los correos invitados.
 
-- Una página con la gráfica y las cifras clave.
-- Una API JSON con los datos detrás de la gráfica.
-- Todo en el plan gratuito de Cloudflare.
-
-El plan del taller está en [`artefactos/flujo-de-trabajo.html`](artefactos/flujo-de-trabajo.html).
+- **Dashboard:** gráfica por periodo, cifras clave y promedios móviles.
+- **API:** los mismos datos en JSON o CSV.
+- **Descargas:** CSV, Excel y PDF del periodo elegido.
+- **Se actualiza sola** cada día hábil a las 19:30 UTC, después de que Banxico publica.
+- **Todo en el plan gratuito** de Cloudflare.
 
 Datos: Banco de México (www.banxico.org.mx), vía Frankfurter (api.frankfurter.dev).
 
-## Documentos
+## Cómo está hecha
 
-- [De dónde salen los datos](docs/fuente.md)
-- [Arquitectura y tabla](docs/arquitectura.md)
+Un solo Worker de Cloudflare hace tres trabajos:
+
+| Pieza | Qué hace | Dónde vive |
+|---|---|---|
+| Tarea programada | Trae los últimos 10 días de Frankfurter y los guarda sin duplicar | `src/ingesta.ts` |
+| API | `/api/ultimo` y `/api/tipo-cambio` leen de D1 | `src/api.ts` |
+| Dashboard | Página estática que consume la API | `public/index.html` |
+
+La base es D1 (SQLite), con una tabla `tipo_cambio`: [`migrations/0001_tipo_cambio.sql`](migrations/0001_tipo_cambio.sql). Cloudflare Access protege la página y la API con un código de un solo uso al correo. Detalles en [la arquitectura](docs/arquitectura.md) y en [de dónde salen los datos](docs/fuente.md).
+
+## Correrla en tu máquina
+
+Necesitas Node y el CLI [`cf`](https://developers.cloudflare.com/) de Cloudflare, con sesión iniciada (`cf auth whoami`).
+
+```bash
+npm install
+npm run backfill
+```
+
+Con eso tienes las dependencias y `scripts/out/backfill.json`, la historia completa desde 1991. Luego crea la tabla y carga la historia en la base local (`<ID>` es el de la base D1 en `cloudflare.config.ts`):
+
+```bash
+cf d1 migrations apply <ID> --local
+cf d1 raw <ID> --local --batch="$(cat scripts/out/backfill.json)"
+npm run dev
+```
+
+Abre la URL que imprime `cf dev`.
+
+## Desplegarla en tu cuenta
+
+1. Crea la base: `cf d1 create --name tipo-de-cambio` y pon su ID en `cloudflare.config.ts`.
+2. Aplica la migración y carga la historia con los mismos comandos de arriba, sin `--local`.
+3. Despliega: `npm run deploy`. Te da la URL `*.workers.dev` y registra la tarea diaria.
+4. Protégela con Access: en Zero Trust crea una aplicación *self-hosted* para tu URL `workers.dev` y para `*-<tu-worker>.<tu-subdominio>.workers.dev` (las vistas previas), con una política que permita solo tu lista de correos y entrada por código de un solo uso.
+5. Prueba el candado en una ventana privada: un correo de la lista entra, otro no.
+
+Para llamar la API desde un script detrás de Access, usa un *service token*: la sección técnica del dashboard explica cómo crearlo y trae ejemplos en seis lenguajes.
+
+El plan del taller, fase por fase, está en [`artefactos/flujo-de-trabajo.html`](artefactos/flujo-de-trabajo.html).
 
 ## API
 
