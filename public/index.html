@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard del tipo de cambio</title>
+<meta name="claude:search" content="Dashboard del tipo de cambio FIX del peso mexicano (MXN) frente al dólar estadounidense (USD), del Banco de México, desde 1991. Muestra el último valor, la variación contra el día anterior, mínimo y máximo del periodo, una gráfica de línea con selector de rango y la llamada a la API que trae esos datos. Franja amarilla con gráfica en tinta, estilo periódico de datos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#15191c);--ink:light-dark(#1e2629,#e8e6e1);--mute:light-dark(#5e676b,#a3aaad);--sun:light-dark(#f1ece2,#1c2327);--sunink:light-dark(#1f5561,#9ccfd5);--line:light-dark(#1e262922,#e8e6e122);--card:light-dark(#f1efea,#1f262a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html:root[data-tema=light]{color-scheme:light!important}html:root[data-tema=dark]{color-scheme:dark!important}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.note{font-size:13px;color:var(--mute);margin:0 0 14px}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 12px}
+.lead{font-size:17px;max-width:62ch;margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px clamp(24px,4vw,64px);align-items:end}
+.top h1,.top h2{margin:0}
+.tema{position:absolute;top:-8px;right:0;border:1.5px solid var(--line)!important;border-radius:999px!important}
+header h1{padding-right:56px}
+.top .lead{max-width:none}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.delta{font-weight:700;white-space:nowrap}
+.sun{background:var(--sun);color:var(--sunink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 15px Manrope,sans-serif;min-height:44px;min-width:52px;padding:0 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sunink);color:var(--sun)}
+.seg .sep{width:1.5px;align-self:stretch;background:currentColor;opacity:.35;margin:4px 6px}
+.seg .todo{border-radius:12px;padding:0 16px}
+.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:20px;line-height:1.2;margin:0 0 8px}
+.dash h2{margin:0 0 6px}
+.lead2{margin:0 0 18px;max-width:64ch;font-size:16px;color:var(--mute)}
+.prom h3{margin:6px 0 6px}
+.nota2{margin:0 0 14px;font-size:14px;color:var(--mute)}
+.prom ul{list-style:none;margin:0;padding:0}
+.prom li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.prom li:last-child{border-bottom:1px solid var(--line)}
+.prom .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;line-height:1.1}
+.prom .l{font-weight:600;display:flex;align-items:center;gap:8px}
+.prom .s{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.prom .sw{width:22px;height:0;border-top:2px dashed currentColor;opacity:.9}
+.prom .sw.no{border-color:transparent}
+.dls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dl{font:700 15px Manrope,sans-serif;min-height:44px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.dl:hover{background:var(--ink);color:var(--bg)}
+.defs dt{font-weight:700;margin-top:12px}
+.defs dd{margin:2px 0 0;color:var(--mute)}
+@media print{.filtros,.tec,#tema,footer a{display:none!important}body{background:#fff;color:#000}.band{padding-block:12px}}
+.filtros{padding-bottom:18px;margin-bottom:24px;border-bottom:1.5px solid var(--line)}
+.dates{display:flex;gap:10px;flex-wrap:wrap}
+.dates label{display:grid;font-size:13px;font-weight:600}
+.dates input{font:500 16px Manrope,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#chart{height:clamp(280px,46vh,480px);color:var(--sunink)}
+#chart svg{--plot-background:var(--bg)!important}
+#chart [aria-label=tip] text{fill:var(--ink)}
+#chart svg{display:block;overflow:visible}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 16px;margin-top:18px;border-top:1px solid var(--line)}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats b small{font-size:.55em;font-weight:600;color:var(--mute);margin-left:6px}
+.stats span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats div{padding:12px 12px 0 0}
+.stats b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;line-height:1.1}
+.stats span{font-size:14px}
+.api .bar{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:10px;margin-bottom:10px}
+.api .seg{display:grid}
+.api .seg button{min-width:0;padding:0}
+.api .dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.api .dates input{width:100%}
+.api #fmt{grid-template-columns:repeat(2,minmax(0,1fr))}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+pre{background:var(--card);border-radius:12px;padding:14px 16px;margin:10px 0;font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.code{background:var(--card);border-radius:12px;margin:12px 0}
+.code header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 0 8px}
+.tabs{display:flex;flex-wrap:wrap}
+.tabs button{font:600 14px ui-monospace,Menlo,monospace;min-height:44px;padding:0 8px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.icono{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--ink);cursor:pointer}
+.icono:hover{background:var(--line)}
+.code pre{margin:0;background:none}
+.token{margin:8px 0 0;font-size:15px}
+.token summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.token ul{padding-left:20px}
+.token a{color:inherit}
+.code .lab{font:600 14px ui-monospace,Menlo,monospace;padding:0 8px;min-height:44px;display:flex;align-items:center}
+.meta{font-size:13px;color:var(--mute);padding-right:12px;text-align:right}
+.ok{display:inline-block;font-weight:700;color:var(--ink);border:1.5px solid currentColor;border-radius:999px;padding:0 8px;margin-right:6px}
+#resp{font-size:13px}
+#resp .k{color:var(--mute)}
+#resp .s{color:var(--ink)}
+#resp .n{color:var(--ink);font-weight:700}
+#resp .x{color:var(--mute);font-style:italic}
+#resp .h{font-weight:700}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px}
+thead th{border-bottom:1.5px solid var(--ink)}
+tbody tr:nth-child(odd){background:var(--card)}
+.dia{display:inline-block;width:2ch;text-align:right;margin-right:.4ch}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right}
+footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap" style="position:relative"><button class="icono tema" id="tema" type="button" aria-label="Cambiar a modo claro" title="Cambiar a modo claro"></button><div class="top">
+  <h1>Peso mexicano frente al dólar estadounidense</h1>
+  <p class="lead">El FIX del Banco de México: cuántos pesos mexicanos (MXN) cuesta un dólar estadounidense (USD), cada día hábil bancario<span id="cobertura">, desde 1991</span>. Se actualiza solo de lunes a viernes.</p>
+</div></div></header>
+
+<section class="band sun" aria-labelledby="titulo"><div class="wrap">
+  <div class="bar filtros">
+    <div class="seg" role="group" aria-label="Periodo" id="seg"></div>
+    <div class="dates">
+      <label for="desde">Desde<input type="date" id="desde"></label>
+      <label for="hasta">Hasta<input type="date" id="hasta"></label>
+    </div>
+  </div>
+  <div class="dash">
+    <div>
+      <h2 id="titulo">Un dólar estadounidense cuesta 19.97 pesos mexicanos</h2>
+      <p class="lead2" id="lead">Tipo de cambio FIX del Banco de México.</p>
+      <div id="chart" role="img" aria-label="Gráfica de línea del tipo de cambio MXN por USD en el rango elegido"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <aside class="prom" aria-labelledby="prom-t">
+      <h3 id="prom-t">Promedios móviles</h3>
+      <p class="nota2" id="prom-d">El promedio de los últimos días suaviza los saltos diarios y muestra la tendencia.</p>
+      <ul id="prom"></ul>
+    </aside>
+  </div>
+</div></section>
+
+<section class="band tec" aria-labelledby="tec"><div class="wrap">
+  <div class="top" style="margin-bottom:20px">
+    <h2 id="tec">Usar los datos fuera del dashboard</h2>
+    <p class="lead">Descargas, la API y las definiciones. Todo usa el periodo de aquí abajo, que es el mismo de la gráfica.</p>
+  </div>
+  <div class="bar filtros">
+    <div class="seg" role="group" aria-label="Rango de la llamada" id="seg2"></div>
+    <div class="dates">
+      <label for="desde2">Desde<input type="date" id="desde2"></label>
+      <label for="hasta2">Hasta<input type="date" id="hasta2"></label>
+    </div>
+  </div>
+  <div class="cols">
+  <div class="api">
+    <h3>API</h3>
+    <p>Elige el formato y el lenguaje: el código y la respuesta cambian aquí mismo.</p>
+    <div class="seg" role="group" aria-label="Formato" id="fmt"></div>
+    <div class="code">
+      <header>
+        <div class="tabs" role="tablist" aria-label="Lenguaje" id="lang"></div>
+        <button class="icono" id="copiar" type="button" aria-label="Copiar código bash" title="Copiar código bash"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+      </header>
+      <pre id="curl"></pre>
+    </div>
+    <p class="note">El service token de Cloudflare Access va en las variables <code>CF_ACCESS_CLIENT_ID</code> y <code>CF_ACCESS_CLIENT_SECRET</code>. CSV se abre directo en Excel.</p>
+    <div class="code">
+      <header><span class="lab">respuesta</span><span class="meta" id="respmeta"></span></header>
+      <pre id="resp"></pre>
+    </div>
+    <details class="token">
+      <summary>¿Cómo consigo el service token?</summary>
+      <p>Lo crea quien administra la cuenta de Cloudflare de esta app, y lo agrega a la política de Access con la acción <i>Service Auth</i>. Si no eres tú, pídeselo.</p>
+      <ul>
+        <li><a href="https://one.dash.cloudflare.com/">Panel de Zero Trust</a>: en Access, la sección de service tokens. El Client Secret solo se muestra una vez.</li>
+        <li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/">Guía de Cloudflare sobre service tokens</a></li>
+      </ul>
+      <p>O pídeselo a tu agente con el CLI <code>cf</code>:</p>
+      <div class="code">
+        <header>
+          <div class="tabs"><button type="button" aria-selected="true" tabindex="-1">prompt</button></div>
+          <button class="icono" id="copiar2" type="button" aria-label="Copiar prompt para tu agente" title="Copiar prompt para tu agente"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+        </header>
+        <pre id="prompt">Con el CLI cf de Cloudflare (no uses Wrangler), crea un service token de Cloudflare Access llamado "tipo-de-cambio-api" con `cf zero-trust access service-tokens create`.
+
+- El Client Secret solo aparece una vez: guárdalo junto con el Client ID como variables de entorno CF_ACCESS_CLIENT_ID y CF_ACCESS_CLIENT_SECRET (o en mi gestor de secretos). No los muestres en el chat ni los guardes en el repo.
+- Confirma con `cf zero-trust access service-tokens list` que el token existe.
+- Agrega el token a la política de Access de la app tipo-de-cambio con la acción Service Auth, para que pueda llamar a /api sin iniciar sesión.</pre>
+      </div>
+    </details>
+  </div>
+  <div>
+    <h3>Descargar</h3>
+    <p>Los datos del periodo elegido, o el dashboard como reporte.</p>
+    <div class="dls">
+      <button type="button" class="dl" id="dl-csv">CSV</button>
+      <button type="button" class="dl" id="dl-xlsx">Excel</button>
+      <button type="button" class="dl" id="dl-pdf">PDF</button>
+    </div>
+    <p class="note" id="dl-nota"></p>
+    <h3 style="margin-top:28px">Definiciones</h3>
+    <dl class="defs">
+      <dt>FIX</dt><dd>El tipo de cambio que determina el Banco de México cada día hábil bancario, con cotizaciones del mercado mayorista entre las 9:00 y las 12:00 de Ciudad de México. Se publica a partir de las 12:00.</dd>
+      <dt>MXN y USD</dt><dd>Códigos ISO 4217 del peso mexicano y del dólar estadounidense. "MXN por USD" es cuántos pesos mexicanos cuesta un dólar.</dd>
+      <dt>Día hábil bancario</dt><dd>De lunes a viernes, sin feriados bancarios. Fines de semana y feriados no tienen dato.</dd>
+      <dt>Cambio</dt><dd>Diferencia contra el día hábil anterior. Positivo quiere decir que el dólar subió: el peso mexicano se depreció.</dd>
+      <dt>Fuente</dt><dd>Banco de México (www.banxico.org.mx), vía Frankfurter (api.frankfurter.dev), que copia las cifras oficiales.</dd>
+    </dl>
+  </div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  Datos: Banco de México (<a href="https://www.banxico.org.mx">www.banxico.org.mx</a>), vía Frankfurter (<a href="https://api.frankfurter.dev">api.frankfurter.dev</a>). Un dato por día hábil bancario; fines de semana y feriados no tienen dato.
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const fFecha = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const fMes = new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" });
+  const fLarga = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const n2 = v => v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const n4 = v => v.toLocaleString("es-MX", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const signo = v => (v > 0 ? "+" : v < 0 ? "−" : "") ;
+  const pct = v => signo(v) + Math.abs(v).toLocaleString("es-MX", { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + "%";
+  const dif = v => signo(v) + n4(Math.abs(v));
+  const iso = d => d.toISOString().slice(0, 10);
+  const RANGOS = [["1M", 1], ["6M", 6], ["1A", 12], ["5A", 60], ["10A", 120], ["Todo", 0]];
+
+  let datos = [], rango = "1A", formato = "JSON", lang = "bash";
+  const BASE = /\.workers\.dev$/.test(location.hostname) ? location.origin : "https://tipo-de-cambio.TU-SUBDOMINIO.workers.dev";
+  const LANGS = ["bash", "python", "R", "JavaScript", "TypeScript", "Rust"];
+  const SNIP = {
+    bash: ({ url, csv }) => [
+      `curl -s "${url}" \\`,
+      `  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \\`,
+      `  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"` + (csv ? ` \\\n  -o tipo-cambio.csv` : "")
+    ].join("\n"),
+    python: ({ ini, fin, csv }) => [
+      `import ${csv ? "io, " : ""}os`,
+      `import pandas as pd`,
+      `import requests`,
+      ``,
+      `r = requests.get(`,
+      `    "${BASE}/api/tipo-cambio",`,
+      `    params={"desde": "${ini}", "hasta": "${fin}"${csv ? ', "formato": "csv"' : ""}},`,
+      `    headers={`,
+      `        "CF-Access-Client-Id": os.environ["CF_ACCESS_CLIENT_ID"],`,
+      `        "CF-Access-Client-Secret": os.environ["CF_ACCESS_CLIENT_SECRET"],`,
+      `    },`,
+      `)`,
+      `r.raise_for_status()`,
+      csv ? `df = pd.read_csv(io.StringIO(r.text))` : `df = pd.DataFrame(r.json()["datos"])`
+    ].join("\n"),
+    R: ({ ini, fin, csv }) => [
+      `library(httr2)`,
+      ``,
+      `resp <- request("${BASE}/api/tipo-cambio") |>`,
+      `  req_url_query(desde = "${ini}", hasta = "${fin}"${csv ? `, formato = "csv"` : ""}) |>`,
+      `  req_headers(`,
+      `    "CF-Access-Client-Id" = Sys.getenv("CF_ACCESS_CLIENT_ID"),`,
+      `    "CF-Access-Client-Secret" = Sys.getenv("CF_ACCESS_CLIENT_SECRET")`,
+      `  ) |>`,
+      `  req_perform()`,
+      ``,
+      csv ? `df <- read.csv(text = resp_body_string(resp))` : `df <- resp_body_json(resp, simplifyVector = TRUE)$datos`
+    ].join("\n"),
+    JavaScript: ({ url, csv }) => [
+      `// Node 18+ (fetch incluido), como módulo .mjs`,
+      `const r = await fetch("${url}", {`,
+      `  headers: {`,
+      `    "CF-Access-Client-Id": process.env.CF_ACCESS_CLIENT_ID,`,
+      `    "CF-Access-Client-Secret": process.env.CF_ACCESS_CLIENT_SECRET,`,
+      `  },`,
+      `});`,
+      `if (!r.ok) throw new Error(\`HTTP \${r.status}\`);`,
+      csv ? `const csv = await r.text();` : `const { datos } = await r.json();`
+    ].join("\n"),
+    TypeScript: ({ url, csv }) => [
+      ...(csv ? [] : [`type Dato = { fecha: string; valor: number };`, `type Respuesta = { serie: string; n: number; datos: Dato[] };`, ``]),
+      `const r = await fetch("${url}", {`,
+      `  headers: {`,
+      `    "CF-Access-Client-Id": process.env.CF_ACCESS_CLIENT_ID!,`,
+      `    "CF-Access-Client-Secret": process.env.CF_ACCESS_CLIENT_SECRET!,`,
+      `  },`,
+      `});`,
+      `if (!r.ok) throw new Error(\`HTTP \${r.status}\`);`,
+      csv ? `const csv: string = await r.text();` : `const { datos }: Respuesta = await r.json();`
+    ].join("\n"),
+    Rust: ({ url, csv }) => [
+      `// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"${csv ? "" : `, "json"`}] }`,
+      ...(csv ? [] : [`//             serde = { version = "1", features = ["derive"] }`, `use serde::Deserialize;`]),
+      `use std::env;`,
+      ...(csv ? [] : [``, `#[derive(Deserialize)]`, `struct Dato { fecha: String, valor: f64 }`, ``, `#[derive(Deserialize)]`, `struct Respuesta { datos: Vec<Dato> }`]),
+      ``,
+      `fn main() -> Result<(), Box<dyn std::error::Error>> {`,
+      `    let r = reqwest::blocking::Client::new()`,
+      `        .get("${url}")`,
+      `        .header("CF-Access-Client-Id", env::var("CF_ACCESS_CLIENT_ID")?)`,
+      `        .header("CF-Access-Client-Secret", env::var("CF_ACCESS_CLIENT_SECRET")?)`,
+      `        .send()?`,
+      `        .error_for_status()?;`,
+      csv ? `    std::fs::write("tipo-cambio.csv", r.text()?)?;` : `    let resp: Respuesta = r.json()?;\n    println!("{} días", resp.datos.len());`,
+      `    Ok(())`,
+      `}`
+    ].join("\n")
+  };
+  const ICON_COPY = $("copiar").innerHTML;
+  const ICON_OK = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const PARES = [["desde", "desde2"], ["hasta", "hasta2"]];
+  const fijar = (id, v) => { for (const p of PARES) if (p.includes(id)) for (const x of p) $(x).value = v; };
+
+  const desdeMeses = (hasta, meses) => {
+    const d = new Date(hasta); d.setUTCMonth(d.getUTCMonth() - meses); return d;
+  };
+
+  function pintarSeg() {
+    const b = ([k]) => `<button type="button" data-r="${k}" aria-pressed="${k === rango}"${k === "Todo" ? ` class="todo"` : ""}>${k === "Todo" && datos.length ? `Todo, desde ${datos[0].fecha.getUTCFullYear()}` : k}</button>`;
+    const html = RANGOS.filter(r => r[1]).map(b).join("") + '<span class="sep" aria-hidden="true"></span>' + RANGOS.filter(r => !r[1]).map(b).join("");
+    $("seg").innerHTML = html; $("seg2").innerHTML = html;
+    $("lang").innerHTML = LANGS.map(k => `<button type="button" role="tab" data-l="${k}" aria-selected="${k === lang}">${k}</button>`).join("");
+    $("fmt").innerHTML = ["JSON", "CSV"].map(k => `<button type="button" data-f="${k}" aria-pressed="${k === formato}">${k}</button>`).join("");
+  }
+
+  function aplicarRango(k) {
+    rango = k;
+    const ultimo = datos.at(-1).fecha;
+    const meses = RANGOS.find(r => r[0] === k)[1];
+    fijar("desde", meses ? iso(desdeMeses(ultimo, meses)) : iso(datos[0].fecha));
+    fijar("hasta", iso(ultimo));
+    pintarSeg(); dibujar();
+  }
+
+  function filas() {
+    const a = $("desde").value, b = $("hasta").value;
+    return datos.filter(r => (!a || r.iso >= a) && (!b || r.iso <= b));
+  }
+
+  function encabezado() {
+    const u = datos.at(-1), p = datos.at(-2);
+    const hace = datos.filter(r => r.iso <= iso(desdeMeses(u.fecha, 12))).at(-1);
+    const anio = (u.valor / hace.valor - 1) * 100;
+    $("cobertura").textContent = `, del ${fFecha.format(datos[0].fecha)} al ${fFecha.format(u.fecha)}`;
+    $("titulo").textContent = `Un dólar estadounidense cuesta ${n2(u.valor)} pesos mexicanos`;
+    $("lead").textContent = `FIX del Banco de México del ${fLarga.format(u.fecha)}: ${dif(u.valor - p.valor)} (${pct((u.valor / p.valor - 1) * 100)}) contra el día hábil anterior. Hace un año costaba ${n2(hace.valor)}: el dólar está ${pct(Math.abs(anio)).replace(/^[+−]/, "")} ${anio >= 0 ? "más caro" : "más barato"}.`;
+  }
+
+  function dibujar() {
+    const f = filas(), el = $("chart");
+    if (f.length < 2) { el.textContent = "Elige un rango con al menos dos días hábiles."; $("stats").innerHTML = ""; return; }
+    const ini = f[0], fin = f.at(-1);
+    const mx = f.reduce((a, b) => b.valor > a.valor ? b : a), mn = f.reduce((a, b) => b.valor < a.valor ? b : a);
+    const w = el.clientWidth, h = el.clientHeight;
+    const span = (fin.fecha - ini.fecha) / 864e5;
+    const VENT = [7, 30, 90, 180, 365].filter(d => d === 7 || d < span - 5);
+    const W = span <= 60 ? 7 : span <= 400 ? 30 : span <= 2000 ? 180 : 365;
+    const movil = (d) => { const out = new Map(); let j = 0, suma = 0; for (let i = 0; i < datos.length; i++) { suma += datos[i].valor; while (datos[i].fecha - datos[j].fecha >= d * 864e5) suma -= datos[j++].valor; out.set(datos[i].iso, suma / (i - j + 1)); } return out; };
+    const mW = movil(W), mm = f.map(r => ({ fecha: r.fecha, valor: mW.get(r.iso) }));
+    const chart = Plot.plot({
+      width: w, height: h, marginLeft: 44, marginRight: 16, marginTop: 24, marginBottom: 28,
+      style: { background: "transparent", fontFamily: "Manrope, sans-serif", fontSize: "13px", color: "currentColor" },
+      x: { label: null, type: "utc" },
+      y: { label: "MXN por USD", labelArrow: "none", grid: true, nice: true, tickFormat: v => n2(v) },
+      marks: [
+        Plot.lineY(mm, { x: "fecha", y: "valor", stroke: "currentColor", strokeWidth: 1.5, strokeDasharray: "5,4", strokeOpacity: .75 }),
+        Plot.lineY(f, { x: "fecha", y: "valor", stroke: "currentColor", strokeWidth: 2 }),
+        Plot.dot([mx, mn], { x: "fecha", y: "valor", r: 4, fill: "currentColor" }),
+        Plot.text([mx], { x: "fecha", y: "valor", text: d => `Máx. ${n2(d.valor)}`, dy: -12, fontWeight: 700, fill: "currentColor" }),
+        Plot.text([mn], { x: "fecha", y: "valor", text: d => `Mín. ${n2(d.valor)}`, dy: 14, fontWeight: 700, fill: "currentColor" }),
+        Plot.ruleX(f, Plot.pointerX({ x: "fecha", stroke: "currentColor", strokeOpacity: .5 })),
+        Plot.dot(f, Plot.pointerX({ x: "fecha", y: "valor", r: 5, fill: "currentColor", stroke: "var(--sun)", strokeWidth: 2 })),
+        Plot.tip(f, Plot.pointerX({ x: "fecha", y: "valor", title: d => `${fFecha.format(d.fecha)}\n${n4(d.valor)} MXN por USD` }))
+      ]
+    });
+    el.replaceChildren(chart);
+
+    const cambio = fin.valor - ini.valor;
+    const st = [
+      [n2(fin.valor), `Último, ${fFecha.format(fin.fecha)}`],
+      [`${pct((fin.valor / ini.valor - 1) * 100)}<small>${dif(cambio).replace(/(\.\d\d)\d+/, "$1")}</small>`, "Cambio en el periodo"],
+      [n2(mn.valor), `Mínimo, ${fFecha.format(mn.fecha)}`],
+      [n2(mx.valor), `Máximo, ${fFecha.format(mx.fecha)}`]
+    ];
+    $("stats").innerHTML = st.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+
+    const csv = formato === "CSV";
+    const url = `${BASE}/api/tipo-cambio?desde=${ini.iso}&hasta=${fin.iso}${csv ? "&formato=csv" : ""}`;
+    $("curl").textContent = SNIP[lang]({ url, ini: ini.iso, fin: fin.iso, csv });
+    const n = f.length.toLocaleString("es-MX");
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const jk = t => `<span class="k">"${esc(t)}"</span>`, js = t => `<span class="s">"${esc(t)}"</span>`, nu = t => `<span class="n">${esc(t)}</span>`;
+    const resto = f.length - 3, mas = resto > 0 ? `<span class="x">… ${resto.toLocaleString("es-MX")} más</span>` : "";
+    const muestra = resto > 0 ? [f[0], f[1], null, fin] : f;
+    $("respmeta").innerHTML = `<span class="ok">200</span>${csv ? "text/csv" : "application/json"} · ${n} ${csv ? "renglones" : "días"}`;
+    $("resp").innerHTML = csv
+      ? [`<span class="h">fecha,valor</span>`, ...muestra.map(r => r ? `${esc(r.iso)},${nu(r.valor)}` : mas)].join("\n")
+      : [`{`, `  ${jk("serie")}: ${js("USD/MXN")},`, `  ${jk("desde")}: ${js(ini.iso)},`, `  ${jk("hasta")}: ${js(fin.iso)},`, `  ${jk("n")}: ${nu(f.length)},`, `  ${jk("datos")}: [`,
+         ...muestra.map((r, x) => r ? `    { ${jk("fecha")}: ${js(r.iso)}, ${jk("valor")}: ${nu(r.valor)} }${x < muestra.length - 1 ? "," : ""}` : `    ${mas}`),
+         `  ],`, `  ${jk("fuente")}: ${js("Banco de México (www.banxico.org.mx), vía Frankfurter")}`, `}`].join("\n");
+    const et = `Copiar código ${lang}`; $("copiar").ariaLabel = et; $("copiar").title = et;
+
+    const promTodo = f.reduce((a, r) => a + r.valor, 0) / f.length;
+    const filasP = [...VENT.map(d => ({ l: `Últimos ${d} días`, v: movil(d).get(fin.iso), d })), { l: "Todo el periodo", v: promTodo, d: 0 }];
+    $("prom-d").textContent = `Al ${fFecha.format(fin.fecha)}, cuando el FIX fue ${n2(fin.valor)}. La línea punteada de la gráfica es el promedio de ${W} días.`;
+    $("prom").innerHTML = filasP.map(p => {
+      const x = fin.valor - p.v, rel = Math.abs(x) < 0.005 ? "en el promedio" : `${n2(Math.abs(x))} ${x > 0 ? "arriba" : "abajo"}`;
+      return `<li><span class="l"><span class="sw${p.d === W ? "" : " no"}" aria-hidden="true"></span>${p.l}</span><span class="v">${n2(p.v)}</span><span class="s">El FIX está ${rel}</span></li>`;
+    }).join("");
+  }
+
+  for (const id of ["seg", "seg2"]) $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) aplicarRango(b.dataset.r); });
+  $("fmt").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { formato = b.dataset.f; pintarSeg(); dibujar(); } });
+  for (const id of PARES.flat()) $(id).addEventListener("change", () => { fijar(id, $(id).value); rango = ""; pintarSeg(); dibujar(); });
+  $("lang").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { lang = b.dataset.l; pintarSeg(); dibujar(); } });
+  const copiar = (btn, pre) => $(btn).addEventListener("click", async () => {
+    const b = $(btn);
+    try { await navigator.clipboard.writeText($(pre).textContent); b.innerHTML = ICON_OK; b.title = "Copiado"; }
+    catch { b.title = "Selecciona el texto y cópialo"; }
+    setTimeout(() => { b.innerHTML = ICON_COPY; b.title = b.ariaLabel; }, 1600);
+  });
+  copiar("copiar", "curl"); copiar("copiar2", "prompt");
+  const SOL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const LUNA = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  const H = document.documentElement;
+  const oscuro = () => H.dataset.tema ? H.dataset.tema === "dark" : H.dataset.theme ? H.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const pintarTema = () => { const d = oscuro(), t = d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"; $("tema").innerHTML = d ? LUNA : SOL; $("tema").ariaLabel = t; $("tema").title = t; };
+  try { const g = localStorage.getItem("tema"); if (g) H.dataset.tema = g; } catch {}
+  $("tema").addEventListener("click", () => { const n = oscuro() ? "light" : "dark"; H.dataset.tema = n; try { localStorage.setItem("tema", n); } catch {} pintarTema(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", pintarTema);
+  new MutationObserver(pintarTema).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tema", "style", "class"] });
+  pintarTema();
+  const nombre = ext => { const f = filas(); return `tipo-cambio_MXN-USD_${f[0].iso}_${f.at(-1).iso}.${ext}`; };
+  let dlCap; const capP = (self.claude && claude.use) ? claude.use("downloads").then(d => (dlCap = d)).catch(() => null) : Promise.resolve(null);
+  const MSG = { declined: "Descarga cancelada.", rate_limited: "Espera un momento y vuelve a intentarlo.", host_unavailable: "Esta app no puede guardar archivos: abre el dashboard en un navegador." };
+  const bajar = async (data, n) => {
+    const d = dlCap ?? (self.claude ? await capP : null);
+    if (d) { try { await d.save({ filename: n, data }); aviso(`Listo: ${n}`); } catch (e) { aviso(MSG[e?.code] || "No se pudo descargar aquí."); } return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data])); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); aviso(`Listo: ${n}`);
+  };
+  const aviso = t => { $("dl-nota").textContent = t; };
+  $("dl-csv").addEventListener("click", () => { bajar("fecha,mxn_por_usd\n" + filas().map(r => r.iso + "," + r.valor).join("\n") + "\n", nombre("csv")); });
+  $("dl-xlsx").addEventListener("click", () => {
+    const hacer = () => { const ws = XLSX.utils.aoa_to_sheet([["Fecha", "MXN por USD"], ...filas().map(r => [r.fecha, r.valor])], { cellDates: true }); ws["!cols"] = [{ wch: 12 }, { wch: 14 }]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "FIX"); bajar(XLSX.write(wb, { type: "array", bookType: "xlsx" }), nombre("xlsx")); };
+    if (self.XLSX) return hacer();
+    aviso("Preparando Excel…");
+    const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; sc.onload = hacer; sc.onerror = () => aviso("No se pudo cargar el generador de Excel."); document.head.append(sc);
+  });
+  $("dl-pdf").addEventListener("click", () => { try { print(); aviso("En el diálogo de impresión elige \"Guardar como PDF\"."); } catch { aviso("Este visor no permite imprimir; abre el dashboard desplegado."); } });
+  addEventListener("claude:export", e => e.detail.setRows("#chart", filas().map(r => ({ Fecha: r.iso, "MXN por USD": String(r.valor) }))));
+
+  fetch("serie.json").then(r => r.json()).then(rows => {
+    datos = rows.map(([iso, valor]) => ({ iso, fecha: new Date(iso + "T00:00:00Z"), valor }));
+    for (const id of PARES.flat()) { $(id).min = datos[0].iso; $(id).max = datos.at(-1).iso; }
+    encabezado(); aplicarRango(rango);
+    const ro = new ResizeObserver(() => dibujar()); ro.observe($("chart"));
+  }).catch(() => { $("chart").textContent = "No se pudieron cargar los datos."; });
+}
+</script>
+</body>
+</html>
