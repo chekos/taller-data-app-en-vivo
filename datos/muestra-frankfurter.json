@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2026-12-10",
+    "base": "USD",
+    "quote": "MXN",
+    "rate": 19.8703
+  },
+  {
+    "date": "2026-12-11",
+    "base": "USD",
+    "quote": "MXN",
+    "rate": 19.9222
+  },
+  {
+    "date": "2026-12-14",
+    "base": "USD",
+    "quote": "MXN",
+    "rate": 19.8735
+  },
+  {
+    "date": "2026-12-15",
+    "base": "USD",
+    "quote": "MXN",
+    "rate": 19.8737
+  },
+  {
+    "date": "2026-12-16",
+    "base": "USD",
+    "quote": "MXN",
+    "rate": 19.966
+  }
+]
