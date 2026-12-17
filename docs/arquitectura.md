@@ -27,7 +27,13 @@ Un solo Worker de Cloudflare hace tres trabajos. Todo cabe en el plan gratuito.
 
 ## La carga histórica
 
-No la hace el Worker. Un script en nuestra máquina pide la serie completa en una sola llamada, escribe `datos/historia.sql` con `INSERT … ON CONFLICT` en bloques de 30 renglones (D1 acepta máximo 100 parámetros por consulta) y lo cargamos con el CLI `cf`.
+No la hace el Worker. [`scripts/backfill.mjs`](../scripts/backfill.mjs) (`npm run backfill`) pide la serie completa en una sola llamada, valida cada renglón con las mismas reglas que la ingesta diaria y escribe `scripts/out/backfill.sql` (para leerlo) y `scripts/out/backfill.json` (para cargarlo) con `INSERT … ON CONFLICT` en bloques de 30 renglones. Se carga con el CLI `cf` como un batch, una sentencia por bloque, porque D1 rechaza una sola sentencia tan larga:
+
+```sh
+npx cf d1 raw <id-de-la-base> --local --batch="$(cat scripts/out/backfill.json)"   # sin --local para la base remota
+```
+
+Correrlo otra vez no duplica nada: la fecha es la llave primaria.
 
 ## La tabla
 

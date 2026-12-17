@@ -63,6 +63,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 #chart svg{--plot-background:var(--bg)!important}
 #chart [aria-label=tip] text{fill:var(--ink)}
 #chart svg{display:block;overflow:visible}
+#chart .estado{display:grid;place-content:center;justify-items:center;gap:14px;height:100%;text-align:center;font-weight:600;max-width:44ch;margin:0 auto}
+#chart .estado button{font:700 15px Manrope,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+#chart .estado button:hover{background:var(--sunink);color:var(--sun)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 16px;margin-top:18px;border-top:1px solid var(--line)}
 @media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stats b small{font-size:.55em;font-weight:600;color:var(--mute);margin-left:6px}
@@ -234,7 +237,7 @@ footer a{color:inherit}
   const RANGOS = [["1M", 1], ["6M", 6], ["1A", 12], ["5A", 60], ["10A", 120], ["Todo", 0]];
 
   let datos = [], rango = "1A", formato = "JSON", lang = "bash";
-  const BASE = /\.workers\.dev$/.test(location.hostname) ? location.origin : "https://tipo-de-cambio.TU-SUBDOMINIO.workers.dev";
+  const BASE = /\.workers\.dev$/.test(location.hostname) || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? location.origin : "https://tipo-de-cambio.TU-SUBDOMINIO.workers.dev";
   const LANGS = ["bash", "python", "R", "JavaScript", "TypeScript", "Rust"];
   const SNIP = {
     bash: ({ url, csv }) => [
@@ -329,6 +332,7 @@ footer a{color:inherit}
   }
 
   function aplicarRango(k) {
+    if (!datos.length) return;
     rango = k;
     const ultimo = datos.at(-1).fecha;
     const meses = RANGOS.find(r => r[0] === k)[1];
@@ -344,7 +348,7 @@ footer a{color:inherit}
 
   function encabezado() {
     const u = datos.at(-1), p = datos.at(-2);
-    const hace = datos.filter(r => r.iso <= iso(desdeMeses(u.fecha, 12))).at(-1);
+    const hace = datos.filter(r => r.iso <= iso(desdeMeses(u.fecha, 12))).at(-1) ?? datos[0];
     const anio = (u.valor / hace.valor - 1) * 100;
     $("cobertura").textContent = `, del ${fFecha.format(datos[0].fecha)} al ${fFecha.format(u.fecha)}`;
     $("titulo").textContent = `Un dólar estadounidense cuesta ${n2(u.valor)} pesos mexicanos`;
@@ -352,6 +356,7 @@ footer a{color:inherit}
   }
 
   function dibujar() {
+    if (!datos.length) return;
     const f = filas(), el = $("chart");
     if (f.length < 2) { el.textContent = "Elige un rango con al menos dos días hábiles."; $("stats").innerHTML = ""; return; }
     const ini = f[0], fin = f.at(-1);
@@ -435,6 +440,7 @@ footer a{color:inherit}
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", pintarTema);
   new MutationObserver(pintarTema).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-tema", "style", "class"] });
   pintarTema();
+  const sinDatos = () => !datos.length && (aviso("Todavía no hay datos para descargar."), true);
   const nombre = ext => { const f = filas(); return `tipo-cambio_MXN-USD_${f[0].iso}_${f.at(-1).iso}.${ext}`; };
   let dlCap; const capP = (self.claude && claude.use) ? claude.use("downloads").then(d => (dlCap = d)).catch(() => null) : Promise.resolve(null);
   const MSG = { declined: "Descarga cancelada.", rate_limited: "Espera un momento y vuelve a intentarlo.", host_unavailable: "Esta app no puede guardar archivos: abre el dashboard en un navegador." };
@@ -444,9 +450,10 @@ footer a{color:inherit}
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data])); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); aviso(`Listo: ${n}`);
   };
   const aviso = t => { $("dl-nota").textContent = t; };
-  $("dl-csv").addEventListener("click", () => { bajar("fecha,mxn_por_usd\n" + filas().map(r => r.iso + "," + r.valor).join("\n") + "\n", nombre("csv")); });
+  $("dl-csv").addEventListener("click", () => { if (sinDatos()) return; bajar("fecha,mxn_por_usd\n" + filas().map(r => r.iso + "," + r.valor).join("\n") + "\n", nombre("csv")); });
   $("dl-xlsx").addEventListener("click", () => {
     const hacer = () => { const ws = XLSX.utils.aoa_to_sheet([["Fecha", "MXN por USD"], ...filas().map(r => [r.fecha, r.valor])], { cellDates: true }); ws["!cols"] = [{ wch: 12 }, { wch: 14 }]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "FIX"); bajar(XLSX.write(wb, { type: "array", bookType: "xlsx" }), nombre("xlsx")); };
+    if (sinDatos()) return;
     if (self.XLSX) return hacer();
     aviso("Preparando Excel…");
     const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; sc.onload = hacer; sc.onerror = () => aviso("No se pudo cargar el generador de Excel."); document.head.append(sc);
@@ -454,12 +461,46 @@ footer a{color:inherit}
   $("dl-pdf").addEventListener("click", () => { try { print(); aviso("En el diálogo de impresión elige \"Guardar como PDF\"."); } catch { aviso("Este visor no permite imprimir; abre el dashboard desplegado."); } });
   addEventListener("claude:export", e => e.detail.setRows("#chart", filas().map(r => ({ Fecha: r.iso, "MXN por USD": String(r.valor) }))));
 
-  fetch("serie.json").then(r => r.json()).then(rows => {
-    datos = rows.map(([iso, valor]) => ({ iso, fecha: new Date(iso + "T00:00:00Z"), valor }));
+  // Datos: primero la API del Worker; si no existe (p. ej. visor de artefactos), serie.json; si no, error.
+  const SESION = "Tu sesión expiró. Recarga la página para volver a entrar.";
+  const STATS_VACIAS = ["Último", "Cambio en el periodo", "Mínimo", "Máximo"].map(l => `<div><b>—</b><span>${l}</span></div>`).join("");
+  const estado = (texto, reintentar) => {
+    const box = document.createElement("div"); box.className = "estado";
+    const p = document.createElement("p"); p.style.margin = "0"; p.textContent = texto; box.append(p);
+    if (reintentar) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Reintentar"; b.addEventListener("click", cargar); box.append(b); }
+    $("chart").replaceChildren(box); $("stats").innerHTML = STATS_VACIAS;
+  };
+  const aFila = (iso, valor) => ({ iso, fecha: new Date(iso + "T00:00:00Z"), valor: +valor });
+  const traer = async (url, mapear) => {
+    let r;
+    try { r = await fetch(url, { headers: { accept: "application/json" }, redirect: "manual", cache: "no-store" }); }
+    catch { return { error: "red" }; }
+    // Cloudflare Access: la sesión vencida llega como redirección al login o como página HTML.
+    if (r.type === "opaqueredirect" || (r.status >= 300 && r.status < 400)) return { error: "sesion" };
+    const tipo = r.headers.get("content-type") || "";
+    if (r.ok && /text\/html/i.test(tipo)) return { error: "sesion" };
+    if (!r.ok || !/json/i.test(tipo)) return { error: "http" };
+    try { const filas = mapear(await r.json()); return filas.length >= 2 ? { filas } : { error: "vacio" }; }
+    catch { return { error: "formato" }; }
+  };
+  let cargando = false, observado = false;
+  async function cargar() {
+    if (cargando) return; cargando = true;
+    estado("Cargando datos…");
+    const api = await traer("/api/tipo-cambio?desde=1900-01-01", j => j.datos.map(d => aFila(d.fecha, d.valor)));
+    const res = api.filas ? api : await traer("serie.json", rows => rows.map(([i, v]) => aFila(i, v)));
+    cargando = false;
+    if (!res.filas) {
+      const sesion = api.error === "sesion" && res.error === "sesion";
+      estado(sesion ? SESION : "No pudimos cargar los datos. Intenta de nuevo en unos minutos.", !sesion);
+      return;
+    }
+    datos = res.filas.filter(r => Number.isFinite(r.valor)).sort((a, b) => a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0);
     for (const id of PARES.flat()) { $(id).min = datos[0].iso; $(id).max = datos.at(-1).iso; }
     encabezado(); aplicarRango(rango);
-    const ro = new ResizeObserver(() => dibujar()); ro.observe($("chart"));
-  }).catch(() => { $("chart").textContent = "No se pudieron cargar los datos."; });
+    if (!observado) { observado = true; new ResizeObserver(() => dibujar()).observe($("chart")); }
+  }
+  pintarSeg(); cargar();
 }
 </script>
 </body>
