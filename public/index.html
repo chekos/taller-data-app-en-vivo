@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#15191c);--ink:light-dark(#1e2629,#e8e6e1);--mute:light-dark(#5e676b,#a3aaad);--sun:light-dark(#f1ece2,#1c2327);--sunink:light-dark(#1f5561,#9ccfd5);--line:light-dark(#1e262922,#e8e6e122);--card:light-dark(#f1efea,#1f262a)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f1,#14132a);--ink:light-dark(#1b1a33,#f6ede2);--mute:light-dark(#5d5a6e,#b4afc4);--sun:light-dark(#f6ede2,#1b1a38);--sunink:light-dark(#2428e6,#a9abff);--acento:light-dark(#de9300,#f0b23a);--line:light-dark(#1b1a3322,#f6ede222);--card:light-dark(#f6ede2,#1f1e3d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html:root[data-tema=light]{color-scheme:light!important}html:root[data-tema=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
@@ -46,7 +46,7 @@ h3{font-size:20px;line-height:1.2;margin:0 0 8px}
 .prom .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;line-height:1.1}
 .prom .l{font-weight:600;display:flex;align-items:center;gap:8px}
 .prom .s{grid-column:1/-1;font-size:13px;color:var(--mute)}
-.prom .sw{width:22px;height:0;border-top:2px dashed currentColor;opacity:.9}
+.prom .sw{width:22px;height:0;border-top:2.5px dashed var(--acento)}
 .prom .sw.no{border-color:transparent}
 .dls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dl{font:700 15px Manrope,sans-serif;min-height:44px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
@@ -373,7 +373,7 @@ footer a{color:inherit}
       x: { label: null, type: "utc" },
       y: { label: "MXN por USD", labelArrow: "none", grid: true, nice: true, tickFormat: v => n2(v) },
       marks: [
-        Plot.lineY(mm, { x: "fecha", y: "valor", stroke: "currentColor", strokeWidth: 1.5, strokeDasharray: "5,4", strokeOpacity: .75 }),
+        Plot.lineY(mm, { x: "fecha", y: "valor", stroke: "var(--acento)", strokeWidth: 2, strokeDasharray: "6,4" }),
         Plot.lineY(f, { x: "fecha", y: "valor", stroke: "currentColor", strokeWidth: 2 }),
         Plot.dot([mx, mn], { x: "fecha", y: "valor", r: 4, fill: "currentColor" }),
         Plot.text([mx], { x: "fecha", y: "valor", text: d => `Máx. ${n2(d.valor)}`, dy: -12, fontWeight: 700, fill: "currentColor" }),
