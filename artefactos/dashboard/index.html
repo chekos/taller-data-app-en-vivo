@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard del tipo de cambio</title>
+<meta name="claude:search" content="Bosquejo del dashboard del tipo de cambio FIX peso-dólar del Banco de México desde 1991. Muestra el último valor, la variación contra el día anterior, mínimo y máximo del periodo, una gráfica de línea con selector de rango y la llamada a la API que trae esos datos. Franja amarilla con gráfica en tinta, estilo periódico de datos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#f2f1ec);--mute:light-dark(#5b6168,#a3a8ad);--sun:light-dark(#ffd84a,#2b2610);--sunink:light-dark(#101418,#ffd84a);--line:light-dark(#10141822,#f2f1ec22);--card:light-dark(#f4f4f1,#1a1f24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.note{font-size:13px;color:var(--mute);margin:0 0 14px}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 12px}
+.lead{font-size:17px;max-width:62ch;margin:0}
+.delta{font-weight:700;white-space:nowrap}
+.sun{background:var(--sun);color:var(--sunink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:600 15px Manrope,sans-serif;min-height:44px;min-width:52px;padding:0 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sunink);color:var(--sun)}
+.dates{display:flex;gap:10px;flex-wrap:wrap}
+.dates label{display:grid;font-size:13px;font-weight:600}
+.dates input{font:500 16px Manrope,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#chart{height:clamp(280px,46vh,480px);color:var(--sunink)}
+#chart svg{display:block;overflow:visible}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:2px;margin-top:18px;border-top:1.5px solid currentColor}
+.stats div{padding:12px 12px 0 0}
+.stats b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;line-height:1.1}
+.stats span{font-size:14px}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+pre{background:var(--card);border-radius:12px;padding:14px 16px;margin:10px 0;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
+.copy{font:600 14px Manrope,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:nth-child(n+2),th:nth-child(n+2){text-align:right}
+footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <p class="note">Bosquejo para el taller. Datos reales del FIX, copiados de Frankfurter el 17 de diciembre de 2026; en la app vendrán de nuestra API.</p>
+  <h1 id="titulo">Un dólar cuesta 19.97 pesos</h1>
+  <p class="lead" id="lead">Tipo de cambio FIX del Banco de México.</p>
+</div></header>
+
+<section class="band sun" aria-label="Gráfica"><div class="wrap">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Rango" id="seg"></div>
+    <div class="dates">
+      <label for="desde">Desde<input type="date" id="desde"></label>
+      <label for="hasta">Hasta<input type="date" id="hasta"></label>
+    </div>
+  </div>
+  <div id="chart" role="img" aria-label="Gráfica de línea del tipo de cambio en el rango elegido"></div>
+  <div class="stats" id="stats"></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>Los mismos datos, por la API</h2>
+    <p>Esta vista hace una sola llamada. Cambia el rango y la llamada cambia con él.</p>
+    <pre id="curl"></pre>
+    <button class="copy" id="copiar" type="button">Copiar llamada</button>
+    <p class="note" style="margin-top:14px">Con <code>&amp;formato=csv</code> la misma llamada devuelve un CSV para Excel. Detrás de Cloudflare Access, un script usa un service token.</p>
+  </div>
+  <div>
+    <h2>Últimos días del rango</h2>
+    <div class="scroll"><table id="tabla"><thead><tr><th>Fecha</th><th>Pesos por dólar</th><th>Cambio</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  Datos: Banco de México (<a href="https://www.banxico.org.mx">www.banxico.org.mx</a>), vía Frankfurter (<a href="https://api.frankfurter.dev">api.frankfurter.dev</a>). Un dato por día hábil bancario; fines de semana y feriados no tienen dato.
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const fFecha = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const fLarga = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const n2 = v => v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const n4 = v => v.toLocaleString("es-MX", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const signo = v => (v > 0 ? "+" : v < 0 ? "−" : "") ;
+  const pct = v => signo(v) + Math.abs(v).toLocaleString("es-MX", { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + "%";
+  const dif = v => signo(v) + n4(Math.abs(v));
+  const iso = d => d.toISOString().slice(0, 10);
+  const RANGOS = [["1M", 1], ["6M", 6], ["1A", 12], ["5A", 60], ["10A", 120], ["Todo", 0]];
+
+  let datos = [], rango = "1A";
+
+  const desdeMeses = (hasta, meses) => {
+    const d = new Date(hasta); d.setUTCMonth(d.getUTCMonth() - meses); return d;
+  };
+
+  function pintarSeg() {
+    $("seg").innerHTML = RANGOS.map(([k]) => `<button type="button" data-r="${k}" aria-pressed="${k === rango}">${k}</button>`).join("");
+  }
+
+  function aplicarRango(k) {
+    rango = k;
+    const ultimo = datos.at(-1).fecha;
+    const meses = RANGOS.find(r => r[0] === k)[1];
+    $("desde").value = meses ? iso(desdeMeses(ultimo, meses)) : iso(datos[0].fecha);
+    $("hasta").value = iso(ultimo);
+    pintarSeg(); dibujar();
+  }
+
+  function filas() {
+    const a = $("desde").value, b = $("hasta").value;
+    return datos.filter(r => (!a || r.iso >= a) && (!b || r.iso <= b));
+  }
+
+  function encabezado() {
+    const u = datos.at(-1), p = datos.at(-2);
+    const hace = datos.filter(r => r.iso <= iso(desdeMeses(u.fecha, 12))).at(-1);
+    const anio = (u.valor / hace.valor - 1) * 100;
+    $("titulo").textContent = `Un dólar cuesta ${n2(u.valor)} pesos`;
+    $("lead").textContent = `FIX del Banco de México del ${fLarga.format(u.fecha)}: ${dif(u.valor - p.valor)} (${pct((u.valor / p.valor - 1) * 100)}) contra el día hábil anterior. Hace un año costaba ${n2(hace.valor)}: el dólar está ${pct(Math.abs(anio)).replace(/^[+−]/, "")} ${anio >= 0 ? "más caro" : "más barato"}.`;
+  }
+
+  function dibujar() {
+    const f = filas(), el = $("chart");
+    if (f.length < 2) { el.textContent = "Elige un rango con al menos dos días hábiles."; $("stats").innerHTML = ""; return; }
+    const ini = f[0], fin = f.at(-1);
+    const mx = f.reduce((a, b) => b.valor > a.valor ? b : a), mn = f.reduce((a, b) => b.valor < a.valor ? b : a);
+    const w = el.clientWidth, h = el.clientHeight;
+    const chart = Plot.plot({
+      width: w, height: h, marginLeft: 44, marginRight: 16, marginTop: 24, marginBottom: 28,
+      style: { background: "transparent", fontFamily: "Manrope, sans-serif", fontSize: "13px", color: "currentColor" },
+      x: { label: null, type: "utc" },
+      y: { label: null, grid: true, nice: true, tickFormat: v => v.toLocaleString("es-MX") },
+      marks: [
+        Plot.lineY(f, { x: "fecha", y: "valor", stroke: "currentColor", strokeWidth: 2 }),
+        Plot.dot([mx, mn], { x: "fecha", y: "valor", r: 4, fill: "currentColor" }),
+        Plot.text([mx], { x: "fecha", y: "valor", text: d => `Máx. ${n2(d.valor)}`, dy: -12, fontWeight: 700, fill: "currentColor" }),
+        Plot.text([mn], { x: "fecha", y: "valor", text: d => `Mín. ${n2(d.valor)}`, dy: 14, fontWeight: 700, fill: "currentColor" }),
+        Plot.ruleX(f, Plot.pointerX({ x: "fecha", stroke: "currentColor", strokeOpacity: .5 })),
+        Plot.dot(f, Plot.pointerX({ x: "fecha", y: "valor", r: 5, fill: "currentColor", stroke: "var(--sun)", strokeWidth: 2 })),
+        Plot.tip(f, Plot.pointerX({ x: "fecha", y: "valor", title: d => `${fFecha.format(d.fecha)}\n${n4(d.valor)} pesos por dólar` }))
+      ]
+    });
+    el.replaceChildren(chart);
+
+    const cambio = fin.valor - ini.valor;
+    const st = [
+      [n2(fin.valor), `Al ${fFecha.format(fin.fecha)}`],
+      [pct((fin.valor / ini.valor - 1) * 100), `Cambio desde el ${fFecha.format(ini.fecha)} (${dif(cambio)})`],
+      [n2(mn.valor), `Mínimo, ${fFecha.format(mn.fecha)}`],
+      [n2(mx.valor), `Máximo, ${fFecha.format(mx.fecha)}`]
+    ];
+    $("stats").innerHTML = st.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+
+    $("curl").textContent = `curl "https://<tu-app>.workers.dev/api/tipo-cambio?desde=${ini.iso}&hasta=${fin.iso}"\n\n# ${f.length.toLocaleString("es-MX")} días hábiles → {"serie":"USD/MXN","n":${f.length},"datos":[{"fecha":"${ini.iso}","valor":${ini.valor}}, …]}`;
+
+    const ult = f.slice(-12).reverse();
+    $("tabla").tBodies[0].innerHTML = ult.map((r, i) => {
+      const prev = f[f.length - 1 - i - 1];
+      return `<tr><td>${fFecha.format(r.fecha)}</td><td>${n4(r.valor)}</td><td>${prev ? dif(r.valor - prev.valor) : ""}</td></tr>`;
+    }).join("");
+  }
+
+  $("seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) aplicarRango(b.dataset.r); });
+  for (const id of ["desde", "hasta"]) $(id).addEventListener("change", () => { rango = ""; pintarSeg(); dibujar(); });
+  $("copiar").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("curl").textContent.split("\n")[0]); $("copiar").textContent = "Copiada"; }
+    catch { $("copiar").textContent = "Selecciónala y cópiala"; }
+    setTimeout(() => $("copiar").textContent = "Copiar llamada", 1800);
+  });
+  addEventListener("claude:export", e => e.detail.setRows("#tabla", filas().map(r => ({ Fecha: r.iso, "Pesos por dólar": String(r.valor) }))));
+
+  fetch("serie.json").then(r => r.json()).then(rows => {
+    datos = rows.map(([iso, valor]) => ({ iso, fecha: new Date(iso + "T00:00:00Z"), valor }));
+    for (const id of ["desde", "hasta"]) { $(id).min = datos[0].iso; $(id).max = datos.at(-1).iso; }
+    encabezado(); aplicarRango(rango);
+    const ro = new ResizeObserver(() => dibujar()); ro.observe($("chart"));
+  }).catch(() => { $("chart").textContent = "No se pudieron cargar los datos."; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Arquitectura
+
+Un solo Worker de Cloudflare hace tres trabajos. Todo cabe en el plan gratuito.
+
+```
+                 cada día hábil, 19:30 UTC
+ Frankfurter ───────────────────────────────▶ Worker: scheduled()
+ (FIX de Banxico)                                │ upsert de los últimos 10 días
+                                                 ▼
+                                             D1: tipo_cambio
+                                                 │
+ Navegador ──▶ Cloudflare Access ──▶ Worker: fetch()
+ (correo + PIN)                        ├─ /api/tipo-cambio   JSON o CSV por rango
+                                       ├─ /api/ultimo        último dato y variación
+                                       └─ /                  dashboard (public/)
+```
+
+## Las piezas
+
+| Pieza | Qué hace | Límite del plan gratuito que nos importa |
+|---|---|---|
+| `scheduled()` | Pide a Frankfurter los últimos 10 días y los guarda sin duplicar. | 10 ms de CPU por ejecución: por eso solo trae unos cuantos días. |
+| D1 `tipo_cambio` | Nuestra copia de la serie, ~8,800 renglones. | 5 millones de renglones leídos al día: unas 560 consultas de la serie completa. |
+| `/api/*` | Lee D1 y responde JSON o CSV. | 100,000 peticiones al día. |
+| `public/` | HTML + Observable Plot, sin paso de build. | Gratis e ilimitado. |
+| Cloudflare Access | Solo entran los correos de la lista, con un PIN por correo. | Gratis hasta 50 personas. |
+
+## La carga histórica
+
+No la hace el Worker. Un script en nuestra máquina pide la serie completa en una sola llamada, escribe `datos/historia.sql` con `INSERT … ON CONFLICT` en bloques de 30 renglones (D1 acepta máximo 100 parámetros por consulta) y lo cargamos con el CLI `cf`.
+
+## La tabla
+
+[`migrations/0001_tipo_cambio.sql`](../migrations/0001_tipo_cambio.sql)
+
+| Columna | Tipo | Ejemplo | Para qué |
+|---|---|---|---|
+| `fecha` | TEXT, llave primaria | `2026-12-16` | En ISO para que ordenar por texto sea ordenar por fecha. La llave primaria impide duplicados. |
+| `valor` | REAL | `19.966` | Pesos por dólar. Tiene que ser mayor que cero. |
+| `serie` | TEXT | `USD/MXN` | Por si después agregamos otra moneda. |
+| `fuente` | TEXT | `BANXICO via Frankfurter` | De dónde salió el renglón. |
+| `actualizado_en` | TEXT | `2026-12-16T19:30:02Z` | Cuándo lo escribimos. |
+
+## La API de afuera, protegida
+
+Access cubre todo el dominio `*.workers.dev`, la API incluida. Para que un script (no una persona) consulte la API se usa un **service token** de Access, también gratis: el script manda `CF-Access-Client-Id` y `CF-Access-Client-Secret`.
