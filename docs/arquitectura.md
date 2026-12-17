@@ -70,3 +70,10 @@ Detalles que nos costaron:
 - `cf` no ejecuta un archivo `.sql` completo: por eso el backfill también genera el JSON por lotes.
 - La plantilla de `cf init workers` pedía `@cloudflare/vite-plugin@beta`, que no existe en npm; usamos `^2.1.1`.
 - El disparador programado no se puede invocar desde el explorador local de `cf dev`; lo verificamos en los logs después de desplegar.
+
+## Access
+
+- Equipo de Zero Trust: `cimarronio` (ya existía en la cuenta), con entrada por código de un solo uso al correo.
+- Aplicación de Access "Taller heymaestro.app · Tipo de cambio": cubre `tipo-de-cambio.chekos.workers.dev` y las URLs de vista previa `*-tipo-de-cambio.chekos.workers.dev`.
+- Política "Estudiantes del taller de heymaestro.app": permite solo los correos de la lista. Para agregar a alguien, edita la política en el panel de Zero Trust o con `cf zero-trust access applications update`.
+- Sin sesión, la página, `/api/*` y los archivos estáticos redirigen al login de Access. Los scripts usan un service token (ver arriba).
