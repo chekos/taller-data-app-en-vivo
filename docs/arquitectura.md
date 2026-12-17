@@ -27,7 +27,13 @@ Un solo Worker de Cloudflare hace tres trabajos. Todo cabe en el plan gratuito.
 
 ## La carga histórica
 
-No la hace el Worker. Un script en nuestra máquina pide la serie completa en una sola llamada, escribe `datos/historia.sql` con `INSERT … ON CONFLICT` en bloques de 30 renglones (D1 acepta máximo 100 parámetros por consulta) y lo cargamos con el CLI `cf`.
+No la hace el Worker. [`scripts/backfill.mjs`](../scripts/backfill.mjs) (`npm run backfill`) pide la serie completa en una sola llamada, valida cada renglón con las mismas reglas que la ingesta diaria y escribe `scripts/out/backfill.sql` (para leerlo) y `scripts/out/backfill.json` (para cargarlo) con `INSERT … ON CONFLICT` en bloques de 30 renglones. Se carga con el CLI `cf` como un batch, una sentencia por bloque, porque D1 rechaza una sola sentencia tan larga:
+
+```sh
+npx cf d1 raw <id-de-la-base> --local --batch="$(cat scripts/out/backfill.json)"   # sin --local para la base remota
+```
+
+Correrlo otra vez no duplica nada: la fecha es la llave primaria.
 
 ## La tabla
 
@@ -44,3 +50,23 @@ No la hace el Worker. Un script en nuestra máquina pide la serie completa en un
 ## La API de afuera, protegida
 
 Access cubre todo el dominio `*.workers.dev`, la API incluida. Para que un script (no una persona) consulte la API se usa un **service token** de Access, también gratis: el script manda `CF-Access-Client-Id` y `CF-Access-Client-Secret`.
+
+## Comandos de `cf` que usamos
+
+Todo con el CLI `cf` (nunca Wrangler). La base D1 se identifica por su ID, que está en `cloudflare.config.ts`.
+
+| Para qué | Comando |
+|---|---|
+| Servidor local | `npm run dev` (`cf dev`) |
+| Aplicar migraciones | `cf d1 migrations apply <ID>` (agrega `--local` para la base local) |
+| Generar la carga histórica | `npm run backfill` → `scripts/out/backfill.json` |
+| Cargar la historia | `cf d1 raw <ID> --batch="$(cat scripts/out/backfill.json)"` |
+| Consultar | `cf d1 raw <ID> --sql="SELECT COUNT(*) FROM tipo_cambio"` |
+| Desplegar | `npm run deploy` (`cf deploy`) |
+
+Detalles que nos costaron:
+
+- `cf d1 query --local` no existe; para la base local usa `cf d1 raw … --local`.
+- `cf` no ejecuta un archivo `.sql` completo: por eso el backfill también genera el JSON por lotes.
+- La plantilla de `cf init workers` pedía `@cloudflare/vite-plugin@beta`, que no existe en npm; usamos `^2.1.1`.
+- El disparador programado no se puede invocar desde el explorador local de `cf dev`; lo verificamos en los logs después de desplegar.
