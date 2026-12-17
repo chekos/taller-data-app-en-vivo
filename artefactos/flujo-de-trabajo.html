@@ -257,7 +257,7 @@ const G=[
 ];
 const KEY="taller-banxico-v1";
 // Tareas ya hechas en el repositorio: salen marcadas para todos.
-const HECHO=["f0-0","f0-1","f0-2","f0-3","f1-0","f1-1","f1-2","f1-3","f2-0","f2-1","f2-2","f2-3","f3-0","f3-1","f3-2","f3-3","f4-0","f4-1","f4-2","f4-3","f4-4","f5-0","f5-1","f5-2","f6-0","f6-1","f6-2","f6-3","f6-4","f7-0","f7-1","f7-2","f7-3","f8-0","f8-1","f8-2","f8-3","f8-4","f9-0","f9-1","f9-2"];
+const HECHO=["f0-0","f0-1","f0-2","f0-3","f1-0","f1-1","f1-2","f1-3","f2-0","f2-1","f2-2","f2-3","f3-0","f3-1","f3-2","f3-3","f4-0","f4-1","f4-2","f4-3","f4-4","f5-0","f5-1","f5-2","f6-0","f6-1","f6-2","f6-3","f6-4","f7-0","f7-1","f7-2","f7-3","f7-4","f8-0","f8-1","f8-2","f8-3","f8-4","f9-0","f9-1","f9-2"];
 let st=Object.fromEntries(HECHO.map(k=>[k,true]));try{Object.assign(st,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 document.getElementById("nav").innerHTML=`<a href="#mapa">Mapa</a><a href="#gantt-sec">Paralelo</a>`+F.map((f,i)=>`<a href="#${f.id}">${i}. ${f.t}</a>`).join("")+`<a href="#gratis">Plan gratuito</a><a href="#decisiones">Decisiones</a>`;
