@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "artefactos/flujo-de-trabajo.html"
+        ],
+        "createdAt": "2026-12-17T00:52:24.794Z",
+        "reason": "Section only has a top divider line; .band gives 28-64px block padding and 5vw side gutters, so text is not flush"
+      }
+    ]
+  }
+}

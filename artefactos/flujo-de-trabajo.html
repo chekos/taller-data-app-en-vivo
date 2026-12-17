@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flujo del taller</title>
+<meta name="claude:search" content="Plan de trabajo paso a paso para construir en vivo una data app del tipo de cambio peso-dólar con datos de la API SIE de Banxico, desplegada en Cloudflare y protegida con Cloudflare Access. Muestra un diagrama del flujo de datos, fases con tareas marcables y criterios de terminado, y decisiones abiertas. Es un checklist o roadmap de taller.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#55606b,#9aa6b2);--line:light-dark(#e3e7eb,#262d35);--y:#ffd84a;--yi:#101418;--card:light-dark(#f5f7f9,#171d23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 14px;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:18px;margin:0;font-weight:700;line-height:1.3}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--mute);max-width:62ch}
+code{font-size:.9em;background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:inherit}
+/* hero flow */
+.hero{background:var(--y);color:var(--yi);border-radius:14px;padding:clamp(18px,3vw,36px);margin-top:26px}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+.node{background:#fff;border-radius:10px;padding:14px 12px;position:relative;box-shadow:0 2px 0 rgba(16,20,24,.18)}
+.node b{display:block;font-size:15px;line-height:1.25}
+.node span{display:block;font-size:13px;color:#3d4650;margin-top:4px;line-height:1.35}
+.node i{font-style:normal;font-weight:800;font-size:13px;display:inline-block;background:var(--yi);color:var(--y);border-radius:20px;padding:1px 9px;margin-bottom:8px}
+.node:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:8px;height:2px;background:var(--yi)}
+.lock{outline:3px dashed var(--yi);outline-offset:4px}
+.hero .cap{margin:18px 0 0;font-size:15px;max-width:none}
+@media(max-width:860px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.node:not(:last-child)::after{display:none}}
+/* progress */
+.prog{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.bar{flex:1 1 240px;height:12px;background:var(--line);border-radius:8px;overflow:hidden}
+.bar div{height:100%;background:var(--ink);width:0;transition:width .3s}
+.prog strong{font-size:15px}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:0 14px;min-height:44px;cursor:pointer}
+.reset:focus-visible,.task input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+/* nav */
+nav.scroll{display:flex;gap:6px;overflow-x:auto;border-block:1px solid var(--line);padding:10px max(5vw,16px);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+nav a{flex:none;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:8px;color:var(--mute)}
+nav a:hover{background:var(--card);color:var(--ink)}
+/* phases */
+.phase{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(16px,4vw,56px);padding-block:34px;border-top:1px solid var(--line)}
+.phase:first-child{border-top:0}
+.phase .meta small{display:block;font-size:14px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.phase .meta p{color:var(--mute);font-size:15px}
+.phase .meta .out{font-size:14px;color:var(--ink);border-left:3px solid var(--y);padding-left:10px;margin-top:10px}
+@media(max-width:760px){.phase{grid-template-columns:minmax(0,1fr)}}
+.tasks{display:grid;gap:10px}
+.task{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;background:var(--card);border-radius:10px;padding:14px 16px}
+.task input{appearance:none;width:24px;height:24px;border:2px solid var(--mute);border-radius:6px;margin:0;cursor:pointer;display:grid;place-content:center}
+.task input:checked{background:var(--ink);border-color:var(--ink)}
+.task input:checked::after{content:"";width:6px;height:11px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.task label{cursor:pointer}
+.task.done h3{text-decoration:line-through;color:var(--mute)}
+.task p{font-size:15px;margin:6px 0 0;color:var(--mute)}
+.task .ok{font-size:14px;margin-top:8px;color:var(--ink)}
+.task .ok b{font-weight:700}
+/* decisions */
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:20px}
+.dec div{border:1px solid var(--line);border-radius:10px;padding:16px}
+.dec p{font-size:15px;color:var(--mute);margin:6px 0 0}
+.dec .rec{color:var(--ink);font-weight:600}
+.foot{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+#map{display:block;width:100%;min-width:1180px;height:auto;color:var(--ink)}
+#map .st{font-size:16px;font-weight:800;fill:currentColor}
+#map .rule{stroke:currentColor;stroke-width:2}
+#map .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+#map .box.done{stroke:currentColor;stroke-width:2.5}
+#map a:hover .box,#map a:focus .box{stroke:currentColor}
+#map a:focus{outline:none}
+#map .ph{font-size:13px;font-weight:700;fill:var(--mute)}
+#map .pt{font-size:15px;font-weight:800;fill:currentColor}
+#map .tk{font-size:13px;fill:currentColor}
+#map .dot{fill:none;stroke:var(--mute);stroke-width:1.5}
+#map .dot.on{fill:currentColor;stroke:currentColor}
+#map .ln{fill:none;stroke:currentColor;stroke-width:1.6;opacity:.7}
+#map .gate{fill:var(--y)}
+#map .gt{font-size:13px;font-weight:700;fill:#101418}
+#map .lb{font-size:13px;font-weight:800;fill:currentColor}
+#gantt{min-width:940px;margin-top:14px}
+.gr{display:grid;grid-template-columns:minmax(190px,260px) repeat(var(--n),minmax(0,1fr));align-items:center;column-gap:3px;min-height:30px;border-bottom:1px solid var(--line)}
+.gr>*{grid-row:1}
+.gr .lab{grid-column:1;font-size:14px;padding:0 10px 0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr.ph{min-height:36px;margin-top:6px}
+.gr.ph .lab{padding-left:0;font-weight:800;text-decoration:none}
+.gr.hd{border-bottom:2px solid var(--ink);text-align:center;font-size:13px;color:var(--mute);line-height:1.2;padding-bottom:6px}
+.gr.hd b{display:block;color:var(--ink);font-size:14px}
+.gr.ctl{border-bottom:0;min-height:26px}
+.gb{display:block;height:18px;border-radius:5px;background:var(--ink)}
+.gb.cr{background:var(--y);box-shadow:inset 0 0 0 1.5px #101418}
+.gb.ok{opacity:.3}
+.slack{display:block;height:18px;border:1.5px dashed var(--mute);border-radius:5px}
+.span{height:8px;border-radius:4px;background:var(--mute)}
+.ms{display:block;width:13px;height:13px;background:var(--y);transform:rotate(45deg);box-shadow:0 0 0 1.5px #101418}
+.gr .ms{justify-self:end;margin-right:-7px}
+.leg{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font-size:14px}
+.leg span{display:flex;align-items:center;gap:8px}
+.leg .gb,.leg .slack{width:30px;flex:none}
+@media(prefers-reduced-motion:reduce){.bar div{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>Data app del tipo de cambio: del dato de Banxico a una dashboard privada en Cloudflare</h1>
+<p class="lead">El plan compartido del taller en vivo. Nueve fases, cada una con tareas pequeñas y un criterio claro de “listo”. Marcamos cada tarea conforme avanzamos.</p>
+
+<div class="hero" aria-label="Diagrama del flujo de datos">
+<div class="flow">
+<div class="node"><i>Fuente</i><b>API SIE de Banxico</b><span>Serie SF43718: tipo de cambio FIX, pesos por dólar</span></div>
+<div class="node"><i>Ingesta</i><b>Worker programado</b><span>Cron diario pide el dato nuevo con nuestro token</span></div>
+<div class="node"><i>Almacén</i><b>Base de datos D1</b><span>Una fila por fecha: el histórico completo</span></div>
+<div class="node"><i>API</i><b>Endpoint JSON</b><span><code>/api/tipo-cambio</code> con rango de fechas</span></div>
+<div class="node"><i>Vista</i><b>Dashboard</b><span>Gráfica en el tiempo y cifras clave</span></div>
+<div class="node lock"><i>Acceso</i><b>Cloudflare Access</b><span>Solo correos autorizados entran</span></div>
+</div>
+<p class="cap"><b>Una sola app en Cloudflare Workers</b> hace la ingesta, guarda en D1, sirve la API y la página. Access se pone enfrente de todo.</p>
+</div>
+
+<div class="prog">
+<div class="bar" role="progressbar" aria-label="Avance del taller" aria-valuemin="0" aria-valuemax="100" id="pbar"><div id="pfill"></div></div>
+<strong id="ptext">0 de 0 tareas</strong>
+<button class="reset" id="reset" type="button">Reiniciar marcas</button>
+</div>
+</div>
+</header>
+
+<nav class="scroll" id="nav" aria-label="Fases"></nav>
+
+<section class="band" id="mapa">
+<div class="wrap">
+<h2>Mapa del taller</h2>
+<p class="lead">Las 10 fases en orden, agrupadas en cuatro etapas, con dos controles donde regresamos a corregir si algo falla. Cada punto se llena cuando marcamos la tarea; toca una fase para ir a su detalle.</p>
+<figure style="margin:20px 0 0">
+<div class="scroll"><svg id="map" role="img" aria-label="Diagrama de flujo: preparar (fases 0 a 2), construir en local (fases 3 a 6) hasta comprobar que funciona en local, llevar a Cloudflare (fases 7 y 8) hasta comprobar que solo entran correos autorizados, y cerrar (fase 9)."></svg></div>
+<figcaption class="foot" style="margin-top:10px">Si la app no funciona en local, regresamos a la fase 4. Si Access deja entrar a un correo no autorizado, regresamos a la fase 8. En pantallas angostas, desliza el diagrama hacia los lados.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="gantt-sec" style="padding-top:0">
+<div class="wrap">
+<h2>Qué podemos hacer en paralelo</h2>
+<p class="lead">Cada columna es un paso de trabajo, no una hora: las barras que caen en la misma columna no dependen entre sí y pueden ir al mismo tiempo. El orden sale de las dependencias entre tareas.</p>
+<div class="leg"><span><i class="gb cr"></i>Ruta crítica: si se atrasa, se atrasa todo</span><span><i class="gb"></i>Tarea con margen</span><span><i class="slack"></i>Hasta dónde se puede mover</span><span><i class="ms"></i>Control</span></div>
+<div class="scroll"><div id="gantt"></div></div>
+<div class="dec" id="par"></div>
+</div>
+</section>
+
+<main class="band" style="padding-top:8px">
+<div class="wrap" id="phases"></div>
+</main>
+
+<section class="band" id="gratis" style="border-top:1px solid var(--line)">
+<div class="wrap">
+<h2>Todo cabe en el plan gratuito de Cloudflare</h2>
+<p class="lead">Límites revisados en la documentación oficial (diciembre de 2026), comparados con lo que va a usar la app.</p>
+<div class="dec" id="free"></div>
+</div>
+</section>
+
+<section class="band" id="decisiones" style="border-top:1px solid var(--line)">
+<div class="wrap">
+<h2>Decisiones tomadas</h2>
+<p class="lead">Acordadas antes de codear. Si alguna cambia en vivo, la actualizamos aquí.</p>
+<div class="dec" id="dec"></div>
+</div>
+</section>
+
+<footer class="band" style="padding-top:0">
+<div class="wrap foot">
+<p>Herramienta de línea de comandos: el CLI oficial de Cloudflare, <code>cf</code>. Los nombres exactos de cada comando los confirmamos en vivo con <code>cf cli search</code>. Las marcas de avance se guardan solo en este navegador.</p>
+</div>
+</footer>
+
+<script>
+{
+const F=[
+{id:"f0",t:"Preparar el terreno",d:"Cuentas y herramientas listas antes de escribir una línea de código.",out:"Todo instalado y autenticado.",k:[
+["Cuenta de Cloudflare activa","Plan gratuito alcanza para Workers, D1 y Access (Zero Trust hasta 50 usuarios).","Podemos entrar al dashboard de Cloudflare."],
+["Instalar y autenticar el CLI cf","Verificamos <code>cf --version</code> y <code>cf auth whoami</code>.","<code>cf auth whoami</code> muestra nuestra cuenta."],
+["Node.js y editor listos","Node LTS para el Worker en JavaScript/TypeScript.","<code>node --version</code> responde."],
+["Crear repositorio del proyecto","Carpeta con git y repo en GitHub para que la audiencia pueda seguir el código.","Primer commit empujado."]]},
+{id:"f1",t:"Conocer los datos de Banxico",d:"Antes de construir, entendemos exactamente qué devuelve la fuente.",out:"Una respuesta real de la API en pantalla y su formato entendido.",k:[
+["Ubicar la serie correcta en el SIE","Tipo de cambio FIX, pesos por dólar: serie <code>SF43718</code>. Revisamos su descripción y frecuencia (diaria, días hábiles).","Sabemos qué número representa y cuándo se publica."],
+["Solicitar el token de consulta","La API es gratuita pero pide un token personal (header <code>Bmx-Token</code> o parámetro <code>token</code>). Se pide en el portal de la API SIE de Banxico.","Tenemos el token guardado fuera del código."],
+["Primera llamada desde la terminal","Con <code>curl</code> pedimos el dato oportuno (<code>/series/SF43718/datos/oportuno</code>) y un rango de fechas (<code>/datos/AAAA-MM-DD/AAAA-MM-DD</code>).","Vemos el JSON con <code>bmx.series[0].datos</code>."],
+["Documentar las rarezas del formato","Fechas vienen como <code>dd/mm/aaaa</code>, el valor como texto, y puede aparecer <code>N/E</code> cuando no hay dato. También revisamos los límites de consultas.","Una nota en el README con el formato y cómo lo vamos a limpiar."]]},
+{id:"f2",t:"Diseñar la app",d:"Dibujamos las piezas y el modelo de datos antes de codear.",out:"Diagrama y esquema de tabla acordados.",k:[
+["Confirmar la arquitectura","Un Worker con tres trabajos: tarea programada (ingesta), API JSON y archivos estáticos de la dashboard.","Todos podemos explicar el diagrama de arriba."],
+["Definir la tabla en D1","<code>tipo_cambio(fecha TEXT PRIMARY KEY, valor REAL, serie TEXT, actualizado_en TEXT)</code>. Fecha en ISO <code>AAAA-MM-DD</code>.","Archivo de migración SQL escrito."],
+["Definir el contrato de la API","<code>GET /api/tipo-cambio?desde=…&hasta=…</code> devuelve <code>[{fecha, valor}]</code>; <code>/api/ultimo</code> devuelve el dato más reciente.","Ejemplo de respuesta escrito en el README."],
+["Bosquejar la dashboard","Cifra grande del último tipo de cambio, variación contra el día anterior, mínimo y máximo del periodo, gráfica de línea y selector de rango.","Bosquejo acordado."]]},
+{id:"f3",t:"Proyecto local",d:"Un Worker vacío corriendo en nuestra máquina.",out:"“Hola” servido en localhost.",k:[
+["Generar el proyecto del Worker","Estructura base con configuración, carpeta <code>public/</code> para la página y <code>src/</code> para el código.","Archivos creados y en git."],
+["Declarar los bindings","En la configuración: la base D1, el directorio de assets y el cron.","Configuración válida."],
+["Guardar el token como secreto local","Va en <code>.dev.vars</code>, que agregamos a <code>.gitignore</code>. Nunca en el código ni en el repo.","<code>git status</code> no muestra el token."],
+["Correr en modo desarrollo","Levantamos el servidor local con el CLI.","Abrimos localhost y vemos la página."]]},
+{id:"f4",t:"Ingesta de datos",d:"El Worker aprende a traer datos de Banxico y guardarlos.",out:"La tabla local tiene años de historia.",k:[
+["Función que consulta Banxico","Hace el <code>fetch</code> con el token desde el entorno y maneja errores de red y respuestas vacías.","Imprime datos reales en la consola."],
+["Limpiar y transformar","Convierte <code>dd/mm/aaaa</code> a ISO, el texto a número y descarta <code>N/E</code>.","Una prueba con un ejemplo real pasa."],
+["Guardar sin duplicar (upsert)","<code>INSERT … ON CONFLICT(fecha) DO UPDATE</code>: correr dos veces no duplica filas. D1 acepta máximo 100 parámetros por consulta: insertamos en bloques de unas 30 filas dentro de un <code>db.batch()</code>.","Correrla dos veces deja el mismo conteo."],
+["Carga histórica (backfill)","Script local que trae toda la serie desde 1991 por bloques (de década en década) y genera un archivo SQL que cargamos a D1 con el CLI <code>cf</code>. No va dentro del cron: el plan gratuito da solo 10 ms de CPU por ejecución.","<code>SELECT COUNT(*)</code> da miles de filas."],
+["Tarea programada diaria","Cron Trigger que trae el dato oportuno cada día hábil, después de que Banxico publica. Solo trae el dato nuevo, así cabe en los 10 ms de CPU por ejecución. Enviamos un <code>User-Agent</code> descriptivo en la petición.","Disparamos el cron en local y entra la fila nueva."]]},
+{id:"f5",t:"API",d:"Los datos salen del almacén en un formato que la página puede usar.",out:"Endpoints respondiendo JSON correcto.",k:[
+["Endpoint de serie por rango","Lee de D1 con parámetros validados y ordena por fecha.","<code>curl</code> devuelve el rango pedido."],
+["Endpoint del último dato","Fila más reciente y la anterior para calcular variación.","Responde en milisegundos."],
+["Errores y caché","Respuestas 400 claras ante fechas inválidas; cabecera de caché corta porque el dato cambia una vez al día.","Probamos un caso malo y uno bueno."]]},
+{id:"f6",t:"Dashboard",d:"La cara de la app: lo que la audiencia va a ver.",out:"Página que cuenta la historia del peso frente al dólar.",k:[
+["Estructura HTML y estilos","Página estática en <code>public/</code>, legible en teléfono y en escritorio.","Se ve bien a 400 px de ancho."],
+["Cifras clave","Último tipo de cambio, variación diaria, mínimo y máximo del periodo, fecha del dato.","Coinciden con lo que dice Banxico."],
+["Gráfica en el tiempo","Gráfica de línea con Observable Plot, alimentada por la API, con selector de rango (1 mes, 1 año, 5 años, todo).","Cambiar el rango redibuja la gráfica."],
+["Estados de carga y error","Mensaje claro si la API falla o no hay datos.","Apagamos la API y la página lo dice."],
+["Crédito a la fuente","Nota visible: “Fuente: Banco de México, SIE”.","La nota aparece en la página."]]},
+{id:"f7",t:"Despliegue en Cloudflare",d:"Lo que funciona en local pasa a internet.",out:"URL pública funcionando con datos reales.",k:[
+["Crear la base D1 remota y migrar","Creamos la base en la cuenta y aplicamos la migración.","La tabla existe en remoto."],
+["Subir el token como secreto","Secreto del Worker en producción, nunca en la configuración.","El secreto aparece listado, sin su valor."],
+["Desplegar el Worker","Un solo comando con el CLI <code>cf</code>.","Tenemos la URL <code>*.workers.dev</code>."],
+["Backfill en producción","Cargamos el mismo archivo SQL a la base remota con el CLI <code>cf</code>.","La gráfica en la URL pública muestra historia."],
+["Verificar el cron en producción","Revisamos que el disparador quedó registrado y miramos logs.","El log muestra una ejecución exitosa."]]},
+{id:"f8",t:"Asegurar con Access",d:"La app deja de ser pública: solo entran las personas que elegimos.",out:"Una persona autorizada entra; una no autorizada es bloqueada.",k:[
+["Activar Zero Trust","Elegimos el nombre del equipo en el panel de Zero Trust. El plan gratuito incluye hasta 50 usuarios.","Panel de Zero Trust disponible."],
+["Activar Access en el Worker","En la configuración del Worker activamos Access para su URL <code>workers.dev</code> y para las URLs de vista previa. Cubre todas las rutas, incluida <code>/api</code>. Como no usamos dominio propio, no hace falta crear una aplicación self-hosted.","La aplicación aparece en la lista."],
+["Definir la política","Permitir solo una lista de correos (o un dominio). Método de entrada: código de un solo uso al correo.","Política guardada."],
+["Probar el candado","Ventana privada: con un correo permitido entramos; con otro, nos rechaza. Probamos también la API directa.","Ambos casos se comportan como esperamos."],
+["Cerrar puertas traseras","Revisamos que no quede una URL alterna (vista previa, otro dominio) sin protección.","Todas las rutas piden login."]]},
+{id:"f9",t:"Verificar y cerrar",d:"Repasamos todo y dejamos el proyecto listo para que la audiencia lo repita.",out:"Proyecto reproducible y documentado.",k:[
+["Recorrido completo de punta a punta","Login, dashboard, cambio de rango, dato de hoy contra el de Banxico.","Todo cuadra."],
+["README para la audiencia","Qué hace, cómo pedir el token, cómo desplegar con <code>cf</code>, cómo configurar Access.","Alguien nuevo podría seguirlo."],
+["Ideas para seguir","Otras monedas, alertas cuando el peso cruza un umbral, exportar CSV.","Lista compartida con la audiencia."]]}
+];
+const D=[
+["Almacén: D1","Base SQL con una fila por fecha.","Enseña SQL, guarda la historia y la app no depende de Banxico en cada visita."],
+["Página: HTML + Observable Plot","Página estática que carga Plot desde un CDN, sin paso de build.","Gráficas declarativas y legibles, ideales para explicar en vivo."],
+["Historia: toda la serie","Desde 1991, unos 8,500 días hábiles.","El backfill se hace por bloques (por ejemplo, de década en década) para respetar los límites de la API."],
+["Acceso: lista de correos","Cloudflare Access con un código de un solo uso enviado al email.","Fácil de demostrar: un correo entra y otro no."],
+["Dominio: workers.dev","El subdominio gratuito de Cloudflare.","Sin DNS en vivo; Access se pone directo sobre ese dominio."],
+["Lenguaje: TypeScript","El Worker lleva tipos para los bindings de D1 y la respuesta de Banxico.","Los tipos ayudan a explicar la forma de los datos."]
+];
+const G=[
+["Workers","100,000 peticiones al día. 10 ms de CPU por petición o cron. 5 crons por cuenta.","Usamos 1 cron diario. Esperar a Banxico o a D1 no cuenta como CPU."],
+["Assets estáticos","Las peticiones a archivos estáticos son gratis e ilimitadas.","La dashboard (HTML, CSS y JS) no gasta peticiones de Worker."],
+["D1","5 millones de filas leídas y 100,000 escritas al día. 500 MB por base. 100 parámetros por consulta.","La serie completa son unas 8,500 filas: mucho menos de 1 MB."],
+["Access (Zero Trust)","Gratis hasta 50 usuarios. Puede proteger la URL <code>workers.dev</code> y las de vista previa.","Una lista corta de correos para el taller."],
+["Lo que hay que cuidar","La carga histórica no va en el cron por el límite de CPU. Las inserciones van en bloques. <code>workers.dev</code> es para proyectos personales.","Por eso la carga es un script local que sube un archivo SQL."]
+];
+const KEY="taller-banxico-v1";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+document.getElementById("nav").innerHTML=`<a href="#mapa">Mapa</a><a href="#gantt-sec">Paralelo</a>`+F.map((f,i)=>`<a href="#${f.id}">${i}. ${f.t}</a>`).join("")+`<a href="#gratis">Plan gratuito</a><a href="#decisiones">Decisiones</a>`;
+document.getElementById("phases").innerHTML=F.map((f,i)=>`<section class="phase" id="${f.id}"><div class="meta"><small>Fase ${i}</small><h2>${f.t}</h2><p>${f.d}</p><p class="out"><b>Salida:</b> ${f.out}</p></div><div class="tasks">${f.k.map((k,j)=>{const id=`${f.id}-${j}`;return `<div class="task${st[id]?" done":""}"><input type="checkbox" id="${id}"${st[id]?" checked":""}><label for="${id}"><h3>${k[0]}</h3><p>${k[1]}</p><p class="ok"><b>Listo cuando:</b> ${k[2]}</p></label></div>`}).join("")}</div></section>`).join("");
+document.getElementById("free").innerHTML=G.map(d=>`<div><h3>${d[0]}</h3><p>${d[1]}</p><p class="rec">${d[2]}</p></div>`).join("");
+document.getElementById("dec").innerHTML=D.map(d=>`<div><h3>${d[0]}</h3><p>${d[1]}</p><p>${d[2]}</p></div>`).join("");
+const S=[
+{t:"Preparar",p:[0,1,2]},
+{t:"Construir en local",p:[3,4,5,6],g:["¿Funciona","en local?"],b:4},
+{t:"Llevar a Cloudflare",p:[7,8],g:["¿Solo entran los","correos autorizados?"],b:8},
+{t:"Cerrar",p:[9]}
+];
+const clean=s=>s.replace(/<[^>]+>/g,"");
+const av=(x,y1,y2)=>`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2-2}" class="ln" marker-end="url(#ah)"/>`;
+const drawMap=()=>{
+const W=1240,cw=270,gx=(W-40-4*cw)/3,top=78,gap=34,pos={},end=[];
+let o=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`,H=0;
+S.forEach((s,i)=>{
+const x=20+i*(cw+gx);let y=top;
+o+=`<text x="${x}" y="30" class="st">${s.t}</text><line x1="${x}" x2="${x+cw}" y1="42" y2="42" class="rule"/>`;
+s.p.forEach((pi,j)=>{
+const f=F[pi],n=f.k.length,h=56+n*20,d=f.k.filter((k,m)=>st[`${f.id}-${m}`]).length;
+pos[pi]={x,y,h};
+if(j)o+=av(x+cw/2,y-gap,y);
+o+=`<a href="#${f.id}"><rect x="${x}" y="${y}" width="${cw}" height="${h}" rx="10" class="box${d===n?" done":""}"/><text x="${x+14}" y="${y+22}" class="ph">Fase ${pi}</text><text x="${x+cw-14}" y="${y+22}" class="ph" text-anchor="end">${d} de ${n}</text><text x="${x+14}" y="${y+42}" class="pt">${f.t}</text>`+f.k.map((k,m)=>{const ty=y+64+m*20;return `<circle cx="${x+19}" cy="${ty-4}" r="5" class="dot${st[`${f.id}-${m}`]?" on":""}"/><text x="${x+31}" y="${ty}" class="tk">${clean(k[0])}</text>`}).join("")+`</a>`;
+y+=h+gap;
+});
+const ex=x+cw/2;let ey=y-gap;
+if(s.g){
+const cy=y+45,b=pos[s.b],lx=x-12;
+o+=av(ex,ey,y)+`<polygon points="${ex},${y} ${ex+110},${cy} ${ex},${y+90} ${ex-110},${cy}" class="gate"/><text x="${ex}" y="${cy-4}" class="gt" text-anchor="middle">${s.g[0]}</text><text x="${ex}" y="${cy+13}" class="gt" text-anchor="middle">${s.g[1]}</text><path d="M${ex-110},${cy} H${lx} V${b.y+38} H${x-2}" class="ln" marker-end="url(#ah)"/><text x="${ex-116}" y="${cy-8}" class="lb" text-anchor="end">No</text><text x="${ex+10}" y="${y+108}" class="lb">Sí</text>`;
+ey=y+90;y+=90+gap;
+}
+end[i]={ex,ey};H=Math.max(H,y);
+});
+for(let i=0;i<3;i++){const {ex,ey}=end[i],nx=20+(i+1)*(cw+gx),mx=nx-gx+12;o+=`<path d="M${ex},${ey} V${ey+18} H${mx} V58 H${nx+cw/2} V${top-2}" class="ln" marker-end="url(#ah)"/>`}
+const m=document.getElementById("map");m.setAttribute("viewBox",`0 0 ${W} ${H+30}`);m.innerHTML=o;
+};
+// Dependencias: cada tarea empieza cuando terminan las que lista. "L" = todo lo de las fases 4, 5 y 6 (control "¿Funciona en local?").
+const DEP={
+"f0-1":["f0-0"],
+"f1-2":["f1-0","f1-1"],"f1-3":["f1-2"],
+"f2-1":["f1-2"],"f2-2":["f2-1"],"f2-3":["f2-0"],
+"f3-0":["f0-1","f0-2","f0-3","f2-0"],"f3-1":["f3-0","f2-1"],"f3-2":["f3-0","f1-1"],"f3-3":["f3-1"],
+"f4-0":["f3-2","f1-3"],"f4-1":["f4-0"],"f4-2":["f4-1","f3-3"],"f4-3":["f4-1","f3-3"],"f4-4":["f4-2"],
+"f5-0":["f3-3","f2-2"],"f5-1":["f3-3","f2-2"],"f5-2":["f5-0","f5-1"],
+"f6-0":["f2-3","f3-3"],"f6-1":["f6-0","f5-1"],"f6-2":["f6-0","f5-0"],"f6-3":["f6-2"],"f6-4":["f6-0"],
+"f7-0":["f0-1","f2-1"],"f7-1":["f7-2"],"f7-2":["L"],"f7-3":["f7-0","f4-3"],"f7-4":["f7-2"],
+"f8-0":["f0-0"],"f8-1":["f7-2","f8-0"],"f8-2":["f8-1"],"f8-3":["f8-2"],"f8-4":["f8-3"],
+"f9-0":["f8-4","f7-3","f7-4"],"f9-1":["f7-2"],"f9-2":["f9-0"]
+};
+const ids=F.flatMap(f=>f.k.map((k,j)=>`${f.id}-${j}`));
+const LOC=ids.filter(i=>/^f[456]-/.test(i));
+const dep=i=>(DEP[i]||[]).flatMap(d=>d==="L"?LOC:[d]);
+const es={};const sl=i=>es[i]??=1+Math.max(0,...dep(i).map(sl));
+ids.forEach(sl);
+const N=Math.max(...Object.values(es)),lf={};
+[...ids].sort((a,b)=>es[b]-es[a]).forEach(i=>{const su=ids.filter(s=>dep(s).includes(i));lf[i]=su.length?Math.min(...su.map(s=>lf[s]-1)):N});
+const G1=Math.max(...LOC.map(i=>es[i])),G2=es["f8-4"];
+const at=p=>ids.filter(i=>es[i]===p).length;
+const drawGantt=()=>{
+const row=(c,a)=>`<div class="gr ${c}" style="--n:${N}">${a}</div>`;
+let h=row("hd",`<span class="lab" style="text-align:start;padding-left:0">Paso<br>Tareas en paralelo</span>`+Array.from({length:N},(_,p)=>`<span style="grid-column:${p+2}"><b>${p+1}</b>${at(p+1)}</span>`).join(""));
+h+=row("ctl",`<span class="lab" style="padding-left:0;font-size:13px;color:var(--mute)">Controles</span><i class="ms" style="grid-column:${G1+1}" title="¿Funciona en local?"></i><i class="ms" style="grid-column:${G2+1}" title="¿Solo entran los correos autorizados?"></i>`);
+F.forEach((f,fi)=>{
+const t=f.k.map((k,j)=>`${f.id}-${j}`),a=Math.min(...t.map(i=>es[i])),b=Math.max(...t.map(i=>es[i]));
+h+=row("ph",`<a class="lab" href="#${f.id}">Fase ${fi} · ${f.t}</a><span class="span" style="grid-column:${a+1}/${b+2}"></span>`);
+h+=f.k.map((k,j)=>{const i=t[j],s=es[i],l=lf[i];return row("",`<span class="lab">${clean(k[0])}</span>${l>s?`<span class="slack" style="grid-column:${s+1}/${l+2}"></span>`:""}<span class="gb${l===s?" cr":""}${st[i]?" ok":""}" style="grid-column:${s+1}" title="Paso ${s}${l>s?`; puede esperar hasta el paso ${l}`:""}"></span>`)}).join("");
+});
+document.getElementById("gantt").innerHTML=h;
+};
+const P=[
+[`Paso 1: ${at(1)} tareas a la vez`,"Crear la cuenta de Cloudflare, revisar Node, crear el repo, ubicar la serie, pedir el token de Banxico y confirmar la arquitectura. Ninguna depende de otra."],
+["Lo de Cloudflare se prepara temprano",`Zero Trust se puede activar desde el paso ${es["f8-0"]} y la base D1 remota desde el paso ${es["f7-0"]}, mucho antes de desplegar.`],
+["Ingesta, API y dashboard avanzan juntas",`Con la tabla y el contrato de la API definidos, las fases 4, 5 y 6 corren en paralelo del paso ${es["f4-0"]} al ${G1}.`],
+["La carga histórica en producción va antes del despliegue",`En el paso ${es["f7-3"]} subimos el archivo SQL a la base remota, al mismo tiempo que cerramos lo local. Así la app ya tiene historia cuando la desplegamos.`]
+];
+document.getElementById("par").innerHTML=P.map(d=>`<div><h3>${d[0]}</h3><p>${d[1]}</p></div>`).join("");
+const boxes=[...document.querySelectorAll(".task input")];
+const upd=()=>{drawMap();drawGantt();const n=boxes.filter(b=>b.checked).length,p=Math.round(n/boxes.length*100);document.getElementById("pfill").style.width=p+"%";document.getElementById("pbar").setAttribute("aria-valuenow",p);document.getElementById("ptext").textContent=`${n} de ${boxes.length} tareas`};
+boxes.forEach(b=>b.addEventListener("change",()=>{st[b.id]=b.checked;b.closest(".task").classList.toggle("done",b.checked);save();upd()}));
+document.getElementById("reset").addEventListener("click",()=>{st={};save();boxes.forEach(b=>{b.checked=false;b.closest(".task").classList.remove("done")});upd()});
+upd();
+}
+</script>
+</body>
+</html>

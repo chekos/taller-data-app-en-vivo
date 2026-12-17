@@ -1,0 +1,8 @@
+node_modules/
+.dev.vars*
+.env*
+.wrangler/
+.cf/
+dist/
+.DS_Store
+.impeccable/hook.cache.json
