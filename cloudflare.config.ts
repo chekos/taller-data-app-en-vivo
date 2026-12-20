@@ -7,7 +7,8 @@ export default defineConfig({
 		compatibilityDate: "2026-10-01",
 		entrypoint,
 		assets: { notFoundHandling: "404-page", runWorkerFirst: ["/api/*"] },
-		triggers: [triggers.scheduled({ schedule: "30 19 * * 1-5" })],
+		// En Cloudflare 1 es domingo: "1-5" corre de domingo a jueves. Usa nombres de días.
+		triggers: [triggers.scheduled({ schedule: "30 19 * * mon-fri" })],
 		observability: { enabled: true },
 		env: {
 			DB: bindings.d1({ id: "ed538ce0-2c0e-4be8-99c6-d30e8c2aa550", name: "tipo-de-cambio" }),
